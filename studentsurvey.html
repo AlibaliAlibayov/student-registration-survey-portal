@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration and Survey Portal</title>
+  <link rel="stylesheet" href="studentsurvey.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="portal-header">
+      <span class="badge">Portal</span>
+      <h1>Student Registration and Survey Portal</h1>
+      <p>Register your account, attach your CV, and submit course feedback.</p>
+    </header>
+
+    <section class="summary-strip" aria-label="Key metrics">
+      <article class="card metric-card metric-orange">
+        <span class="metric-value">3</span>
+        <p>Form sections</p>
+      </article>
+      <article class="card metric-card metric-teal">
+        <span class="metric-value">5 MB</span>
+        <p>Max CV file size</p>
+      </article>
+      <article class="card metric-card metric-indigo">
+        <span class="metric-value">1–5</span>
+        <p>Rating scale</p>
+      </article>
+    </section>
+
+    <form action="#submitted" method="GET" class="portal-form">
+      <section id="registration" class="card card-orange">
+        <div class="card-head">
+          <h2>Student Registration</h2>
+          <p>Required fields are marked with *.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="name">Name *</label>
+            <input type="text" id="name" name="name" placeholder="First name" required />
+          </div>
+
+          <div class="field">
+            <label for="surname">Surname *</label>
+            <input type="text" id="surname" name="surname" placeholder="Last name" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" placeholder="student@university.edu" required />
+          </div>
+
+          <div class="field">
+            <label for="password">Password *</label>
+            <input type="password" id="password" name="password" minlength="8" placeholder="At least 8 characters" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <fieldset class="field reset-fieldset">
+            <legend>Gender *</legend>
+            <div class="inline-list">
+              <label class="choice"><input type="radio" name="gender" value="female" required /> Female</label>
+              <label class="choice"><input type="radio" name="gender" value="male" /> Male</label>
+              <label class="choice"><input type="radio" name="gender" value="other" /> Other</label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="country">Country *</label>
+            <select id="country" name="country" required>
+              <option value="" disabled selected>Select country</option>
+              <option value="AZ">Azerbaijan</option>
+              <option value="TR">Turkey</option>
+              <option value="DE">Germany</option>
+              <option value="GB">United Kingdom</option>
+              <option value="US">United States</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset class="field reset-fieldset">
+          <legend>Hobbies</legend>
+          <div class="chip-grid">
+            <label class="chip chip-orange"><input type="checkbox" name="hobbies[]" value="coding" /><span>Coding</span></label>
+            <label class="chip chip-teal"><input type="checkbox" name="hobbies[]" value="gaming" /><span>Gaming</span></label>
+            <label class="chip chip-indigo"><input type="checkbox" name="hobbies[]" value="reading" /><span>Reading</span></label>
+            <label class="chip chip-pink"><input type="checkbox" name="hobbies[]" value="design" /><span>Design</span></label>
+            <label class="chip chip-green"><input type="checkbox" name="hobbies[]" value="sports" /><span>Sports</span></label>
+            <label class="chip chip-amber"><input type="checkbox" name="hobbies[]" value="music" /><span>Music</span></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="courses-cv" class="card card-teal">
+        <div class="card-head">
+          <h2>Courses and CV</h2>
+          <p>Select your primary course, electives, and CV document.</p>
+        </div>
+
+        <div class="field">
+          <label for="primary-course">Primary Course *</label>
+          <select id="primary-course" name="primary_course" required>
+            <option value="" disabled selected>Choose a course</option>
+            <option value="web_dev">Web Development</option>
+            <option value="oop">Object-Oriented Programming</option>
+            <option value="databases">Database Systems</option>
+            <option value="networks">Computer Networks</option>
+            <option value="ai">Artificial Intelligence</option>
+          </select>
+        </div>
+
+        <fieldset class="field reset-fieldset">
+          <legend>Electives</legend>
+          <div class="check-stack">
+            <label class="choice"><input type="checkbox" name="electives[]" value="ui_ux" /> Interface Design</label>
+            <label class="choice"><input type="checkbox" name="electives[]" value="cloud" /> Cloud Systems</label>
+            <label class="choice"><input type="checkbox" name="electives[]" value="security" /> Security Basics</label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="cv-file">CV Upload (PDF, DOC, DOCX) *</label>
+          <input type="file" id="cv-file" name="cv" accept=".pdf,.doc,.docx" required />
+        </div>
+      </section>
+
+      <section id="survey" class="card card-indigo">
+        <div class="card-head">
+          <h2>Satisfaction Survey</h2>
+          <p>Rate your enrollment experience and leave notes.</p>
+        </div>
+
+        <fieldset class="field reset-fieldset">
+          <legend>Overall Rating *</legend>
+          <div class="scale-row">
+            <label class="scale-card scale-1"><input type="radio" name="satisfaction" value="1" required /><span>1</span></label>
+            <label class="scale-card scale-2"><input type="radio" name="satisfaction" value="2" /><span>2</span></label>
+            <label class="scale-card scale-3"><input type="radio" name="satisfaction" value="3" /><span>3</span></label>
+            <label class="scale-card scale-4"><input type="radio" name="satisfaction" value="4" /><span>4</span></label>
+            <label class="scale-card scale-5"><input type="radio" name="satisfaction" value="5" /><span>5</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="support-channel">Support Channel *</label>
+          <select id="support-channel" name="support_channel" required>
+            <option value="" disabled selected>Select channel</option>
+            <option value="email">University Email</option>
+            <option value="portal">Portal Ticket</option>
+            <option value="office">Faculty Desk</option>
+          </select>
+        </div>
+
+        <fieldset class="field reset-fieldset">
+          <legend>Improvements</legend>
+          <div class="check-stack">
+            <label class="choice"><input type="checkbox" name="positives[]" value="clear_steps" /> Clear form steps</label>
+            <label class="choice"><input type="checkbox" name="positives[]" value="course_variety" /> Course list</label>
+            <label class="choice"><input type="checkbox" name="positives[]" value="fast_upload" /> File upload</label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="feedback">Feedback</label>
+          <textarea id="feedback" name="feedback" rows="4" placeholder="Write feedback"></textarea>
+        </div>
+      </section>
+
+      <div class="submit-bar">
+        <button type="submit" class="btn-primary">Submit Form</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="submitted" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="confirm-card">
+      <div class="confirm-icon">OK</div>
+      <h2 id="confirm-title">Submission Received</h2>
+      <p>Your student registration, CV, and satisfaction survey responses have been saved.</p>
+      <a href="#registration" class="btn-primary confirm-btn">Fill Another Form</a>
+    </div>
+  </div>
+
+  <nav class="tab-bar" aria-label="Section navigation">
+    <a href="#registration">Registration</a>
+    <a href="#courses-cv">Courses</a>
+    <a href="#survey">Survey</a>
+  </nav>
+</body>
+</html>
