@@ -191,7 +191,7 @@ function createApp({
     app.get(`/${asset}`, (_req, res) => res.sendFile(path.join(rootDir, asset)));
   }
   app.get('/assets/:asset', (req, res, next) => {
-    if (!['khazar-icon.png', 'khazar-wordmark.jpg'].includes(req.params.asset)) {
+    if (!['khazar-icon.png', 'khazar-wordmark.jpg', 'khazar-campus.jpeg'].includes(req.params.asset)) {
       return res.status(404).end();
     }
     return res.sendFile(path.join(rootDir, 'assets', req.params.asset), (error) => {
