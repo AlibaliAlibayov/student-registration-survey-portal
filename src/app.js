@@ -432,6 +432,31 @@ function createApp({
     }
   });
 
+  app.get('/api/admin/grades', requireAdmin, async (_req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT term.name AS term, student.id AS student_id,
+          student.name AS student_name, student.surname AS student_surname,
+          student.email AS student_email, subject.id AS subject_id,
+          subject.code AS subject_code, subject.name AS subject_name,
+          teacher.name AS teacher_name, grade.grade, grade.is_sample
+         FROM terms AS term
+         CROSS JOIN students AS student
+         CROSS JOIN subjects AS subject
+         JOIN teachers AS teacher ON teacher.id = subject.teacher_id
+         LEFT JOIN grades AS grade
+           ON grade.student_id = student.id
+          AND grade.subject_id = subject.id
+          AND grade.term_id = term.id
+         WHERE term.is_current = TRUE
+         ORDER BY student.surname, student.name, subject.name`,
+      );
+      return res.json({ grades: result.rows });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   app.use((req, res) => res.status(404).json({ message: 'Not found.' }));
   app.use((error, _req, res, _next) => {
     if (error instanceof ValidationError || error instanceof UnsupportedFileTypeError) {

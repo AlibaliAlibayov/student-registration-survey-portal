@@ -11,6 +11,7 @@ const pageKeys = {
   history: 'history',
   profile: 'profile',
   admin: 'teacherRatings',
+  'admin-grades': 'studentGrades',
 };
 let currentUser = null;
 let dashboard = null;
@@ -56,7 +57,9 @@ function localTerm(term) {
 }
 
 function setActiveView(view) {
-  if (currentUser?.role === 'admin' && view !== 'admin') view = 'admin';
+  const adminViews = ['admin', 'admin-grades'];
+  if (currentUser?.role === 'admin' && !adminViews.includes(view)) view = 'admin';
+  if (currentUser?.role === 'student' && adminViews.includes(view)) view = 'overview';
   activeView = view;
   document.querySelectorAll('.nav-link').forEach((button) => {
     button.classList.toggle('active', button.dataset.view === view);
@@ -69,6 +72,7 @@ function setActiveView(view) {
   if (view === 'history') renderHistory();
   if (view === 'profile') loadProfile();
   if (view === 'admin') loadAdminRatings();
+  if (view === 'admin-grades') loadAdminGrades();
 }
 
 function renderGradeRow(grade) {
@@ -186,6 +190,28 @@ async function loadAdminRatings() {
   }
 }
 
+async function loadAdminGrades() {
+  const target = document.querySelector('#admin-grades');
+  target.innerHTML = `<tr><td colspan="4" class="grade-missing">${escapeHtml(window.portalT('loadingFailed'))}</td></tr>`;
+  try {
+    const { grades } = await api('/api/admin/grades');
+    target.innerHTML = grades.map((row) => {
+      const student = `${row.student_name} ${row.student_surname}`;
+      const grade = row.grade === null
+        ? `<span class="grade-missing">${escapeHtml(window.portalT('notGenerated'))}</span>`
+        : `${escapeHtml(row.grade)}%${row.is_sample ? ` <span class="sample-badge">${escapeHtml(window.portalT('sample'))}</span>` : ''}`;
+      return `<tr>
+        <td><strong>${escapeHtml(student)}</strong><br><span class="history-meta">${escapeHtml(row.student_email)}</span></td>
+        <td>${escapeHtml(courseName(row.subject_code, row.subject_name))}</td>
+        <td>${escapeHtml(row.teacher_name)}</td>
+        <td>${grade}</td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="4" class="grade-missing">${escapeHtml(window.portalT('noGrades'))}</td></tr>`;
+  } catch (error) {
+    target.innerHTML = `<tr><td colspan="4" class="grade-missing">${escapeHtml(error.message || window.portalT('loadingFailed'))}</td></tr>`;
+  }
+}
+
 async function loadPortal(user) {
   currentUser = user;
   authScreen.hidden = true;
@@ -300,6 +326,7 @@ document.addEventListener('portal-language-change', () => {
   if (activeView === 'history') renderHistory();
   if (activeView === 'profile') loadProfile();
   if (activeView === 'admin') loadAdminRatings();
+  if (activeView === 'admin-grades') loadAdminGrades();
 });
 
 document.addEventListener('DOMContentLoaded', async () => {

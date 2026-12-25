@@ -125,6 +125,38 @@ function createPool() {
           }],
         };
       }
+      if (sql.includes('CROSS JOIN students AS student') && sql.includes('LEFT JOIN grades AS grade')) {
+        return {
+          rows: [
+            {
+              term: 'Fall 2026',
+              student_id: '42',
+              student_name: 'Ada',
+              student_surname: 'Lovelace',
+              student_email: 'ada@example.edu',
+              subject_id: 3,
+              subject_code: 'databases',
+              subject_name: 'Database Systems',
+              teacher_name: 'Aysel Karimova',
+              grade: 82,
+              is_sample: true,
+            },
+            {
+              term: 'Fall 2026',
+              student_id: '43',
+              student_name: 'Grace',
+              student_surname: 'Hopper',
+              student_email: 'grace@example.edu',
+              subject_id: 3,
+              subject_code: 'databases',
+              subject_name: 'Database Systems',
+              teacher_name: 'Aysel Karimova',
+              grade: null,
+              is_sample: null,
+            },
+          ],
+        };
+      }
       return { rows: [] };
     },
   };
@@ -239,6 +271,10 @@ test('student can submit one rating per subject and term, but cannot access admi
     headers: { Cookie: loginResult.cookie },
   });
   assert.equal(forbidden.status, 403);
+  const gradesForbidden = await fetch(`${baseUrl}/api/admin/grades`, {
+    headers: { Cookie: loginResult.cookie },
+  });
+  assert.equal(gradesForbidden.status, 403);
 });
 
 test('admin login unlocks anonymous teacher rating results only', async () => {
@@ -255,10 +291,31 @@ test('admin login unlocks anonymous teacher rating results only', async () => {
   assert.equal(queryLog.at(-1).sql.includes('student_id'), false);
 });
 
+test('admin can view current-term student subjects and grades, including missing grades', async () => {
+  const admin = await login('admin@example.edu', 'local-admin-password', 'admin');
+  assert.equal(admin.response.status, 200);
+  const response = await fetch(`${baseUrl}/api/admin/grades`, {
+    headers: { Cookie: admin.cookie },
+  });
+  const { grades } = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(grades.length, 2);
+  assert.deepEqual(
+    [grades[0].student_name, grades[0].subject_name, grades[0].teacher_name, grades[0].grade],
+    ['Ada', 'Database Systems', 'Aysel Karimova', 82],
+  );
+  assert.equal(grades[0].is_sample, true);
+  assert.equal(grades[1].student_email, 'grace@example.edu');
+  assert.equal(grades[1].grade, null);
+  assert.match(queryLog.at(-1).sql, /CROSS JOIN students AS student/);
+  assert.match(queryLog.at(-1).sql, /LEFT JOIN grades AS grade/);
+});
+
 test('unauthenticated visitors cannot see profile data or fetch the CV', async () => {
   assert.equal((await fetch(`${baseUrl}/api/profile`)).status, 401);
   assert.equal((await fetch(`${baseUrl}/api/profile/cv`)).status, 401);
   assert.equal((await fetch(`${baseUrl}/api/dashboard`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/admin/grades`)).status, 401);
 });
 
 test('serves the separated registration page and Khazar brand assets', async () => {
@@ -269,7 +326,11 @@ test('serves the separated registration page and Khazar brand assets', async () 
     fetch(`${baseUrl}/assets/khazar-wordmark.jpg`),
   ]);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /id="auth-screen"/);
+  const homeHtml = await home.text();
+  assert.match(homeHtml, /id="auth-screen"/);
+  assert.match(homeHtml, /data-view="admin-grades"/);
+  assert.match(homeHtml, /class="language-picker">[\s\S]*?language-select-portal/);
+  assert.doesNotMatch(homeHtml, /class="brand-wordmark"/);
   assert.equal(registration.status, 200);
   assert.match(await registration.text(), /id="register-form"/);
   assert.equal(icon.headers.get('content-type'), 'image/png');

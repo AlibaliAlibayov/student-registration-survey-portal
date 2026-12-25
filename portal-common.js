@@ -61,6 +61,10 @@ const translations = {
     course_ai: 'Artificial Intelligence', course_ui_ux: 'Interface Design',
     fallTerm: 'Fall 2026', rate: 'Rate', ratedForTerm: 'Rated for this term',
     chooseSubject: 'Choose a subject',
+    studentGrades: 'Student grades', studentGradesTitle: 'Student grades',
+    studentGradesIntro: 'Current-term subjects, assigned teachers, and grades for every registered student.',
+    grade: 'Grade', notGenerated: 'Not generated',
+    missingGradeNote: 'Students without a generated grade are listed as “Not generated”. Grades are randomized sample data for this local demo.',
   },
   az: {
     language: 'Dil', studentPortal: 'Tələbə portalı', welcome: 'Xoş gəlmisiniz',
@@ -121,6 +125,10 @@ const translations = {
     course_ai: 'Süni intellekt', course_ui_ux: 'İnterfeys dizaynı',
     fallTerm: 'Payız 2026', rate: 'Qiymətləndir', ratedForTerm: 'Bu semestr qiymətləndirilib',
     chooseSubject: 'Fənni seçin',
+    studentGrades: 'Tələbə qiymətləri', studentGradesTitle: 'Tələbə qiymətləri',
+    studentGradesIntro: 'Bütün qeydiyyatdan keçmiş tələbələr üçün cari semestrin fənləri, müəllimləri və qiymətləri.',
+    grade: 'Qiymət', notGenerated: 'Yaradılmayıb',
+    missingGradeNote: 'Qiyməti yaradılmayan tələbələr “Yaradılmayıb” kimi göstərilir. Qiymətlər bu yerli demo üçün təsadüfi nümunə məlumatlarıdır.',
   },
 };
 
@@ -136,15 +144,17 @@ function applyLanguage(language) {
     const translation = translations[lang][element.dataset.i18nPlaceholder];
     if (translation) element.placeholder = translation;
   });
-  const picker = document.querySelector('#language-select');
-  if (picker) picker.value = lang;
+  document.querySelectorAll('.language-picker select').forEach((picker) => {
+    picker.value = lang;
+  });
   document.dispatchEvent(new CustomEvent('portal-language-change', { detail: { language: lang } }));
 }
 
 window.portalT = (key) => translations[localStorage.getItem('portal-language') === 'az' ? 'az' : 'en'][key] || key;
 window.portalLanguage = () => localStorage.getItem('portal-language') === 'az' ? 'az' : 'en';
 document.addEventListener('DOMContentLoaded', () => {
-  const picker = document.querySelector('#language-select');
-  if (picker) picker.addEventListener('change', () => applyLanguage(picker.value));
+  document.querySelectorAll('.language-picker select').forEach((picker) => {
+    picker.addEventListener('change', () => applyLanguage(picker.value));
+  });
   applyLanguage(window.portalLanguage());
 });
