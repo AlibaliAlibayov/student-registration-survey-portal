@@ -2,7 +2,7 @@
 
 A locally runnable student portal built with Node.js, Express, and PostgreSQL. Students can register and sign in, view their profile and private CV, see current-term sample grades, rate each subject's assigned teacher once per term, and review their own survey history. Admins can view anonymous teacher ratings.
 
-The portal has English and Azerbaijani interface language selection and uses the supplied Khazar University icon and wordmark.
+The portal has English and Azerbaijani interface language selection and uses the supplied Khazar University branding. The full wordmark appears on sign-in and registration pages; the compact emblem is used in the signed-in navigation.
 
 ## Requirements
 
@@ -62,6 +62,7 @@ The portal has English and Azerbaijani interface language selection and uses the
 
 - Student registration is separate from the sign-in page. Passwords are hashed with bcrypt; authenticated sessions use HTTP-only, same-site cookies persisted in PostgreSQL.
 - Surveys require a student session and allow one rating per subject and term. Students only see their own response history; teacher aggregates and comments are restricted to the configured admin account.
+- The admin portal includes a current-term student/subject/teacher/grade table. Students without generated sample grades remain visible with a “Not generated” status.
 - CV uploads accept PDF, DOC, and DOCX files up to 5 MB. Files are excluded from Git and served only through the authenticated student's profile.
 - The sample grades and seeded teacher/student names are for local demonstration, not official university records.
 - Local uploads are stored in `uploads/cv`. For hosting on Vercel, Render, or another platform, replace local-disk CV storage with durable private object storage; instance filesystems may be temporary or unavailable after restarts. Use a managed PostgreSQL service and unique production values for all secrets.

@@ -9,17 +9,18 @@
   <link rel="stylesheet" href="/studentsurvey.css">
 </head>
 <body>
-  <div class="language-picker">
-    <label for="language-select" data-i18n="language">Language</label>
-    <select id="language-select" aria-label="Language">
-      <option value="en">EN</option>
-      <option value="az">AZ</option>
-    </select>
-  </div>
-
   <main class="auth-shell" id="auth-screen" hidden>
     <section class="auth-card">
-      <img class="wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
+      <div class="auth-brand-row">
+        <img class="wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
+        <div class="language-picker">
+          <label for="language-select-auth" data-i18n="language">Language</label>
+          <select id="language-select-auth" aria-label="Language">
+            <option value="en">EN</option>
+            <option value="az">AZ</option>
+          </select>
+        </div>
+      </div>
       <div class="auth-copy">
         <p class="eyebrow" data-i18n="studentPortal">Student portal</p>
         <h1 data-i18n="welcome">Welcome back</h1>
@@ -46,7 +47,6 @@
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="Khazar University student portal">
         <img class="brand-icon" src="/assets/khazar-icon.png" alt="">
-        <img class="brand-wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
       </a>
       <p class="nav-heading" data-i18n="workspace">Workspace</p>
       <nav class="side-nav" aria-label="Portal sections">
@@ -56,10 +56,10 @@
         <button class="nav-link" type="button" data-view="history"><span class="nav-symbol">◷</span><span data-i18n="history">My responses</span></button>
         <button class="nav-link" type="button" data-view="profile"><span class="nav-symbol">◉</span><span data-i18n="profile">CV & profile</span></button>
         <button class="nav-link admin-nav" type="button" data-view="admin" hidden><span class="nav-symbol">▥</span><span data-i18n="teacherRatings">Teacher ratings</span></button>
+        <button class="nav-link admin-nav" type="button" data-view="admin-grades" hidden><span class="nav-symbol">▤</span><span data-i18n="studentGrades">Student grades</span></button>
       </nav>
       <div class="sidebar-foot">
-        <img class="sidebar-mark" src="/assets/khazar-icon.png" alt="">
-        <span data-i18n="universityName">Khazar University</span>
+        <span data-i18n="studentPortal">Student portal</span>
       </div>
     </aside>
 
@@ -72,6 +72,13 @@
         <div class="account-menu">
           <span class="avatar" id="avatar">S</span>
           <span class="account-name" id="account-name"></span>
+          <div class="language-picker">
+            <label for="language-select-portal" data-i18n="language">Language</label>
+            <select id="language-select-portal" aria-label="Language">
+              <option value="en">EN</option>
+              <option value="az">AZ</option>
+            </select>
+          </div>
           <button class="button button-quiet" id="logout-button" type="button" data-i18n="signOut">Sign out</button>
         </div>
       </header>
@@ -85,7 +92,6 @@
               <h2><span data-i18n="hello">Hello</span>, <span id="welcome-name"></span></h2>
               <p data-i18n="overviewBlurb">Check your term progress and share feedback with your teachers.</p>
             </div>
-            <img src="/assets/khazar-icon.png" alt="" class="banner-mark">
           </div>
           <div class="overview-grid">
             <article class="info-card">
@@ -160,6 +166,22 @@
         <section class="view-panel" data-panel="admin">
           <div class="section-intro"><p class="eyebrow" data-i18n="adminOnly">Administrator view</p><h2 data-i18n="adminTitle">Teacher ratings</h2><p data-i18n="adminIntro">Aggregated and anonymous feedback for each teacher and subject.</p></div>
           <div id="admin-ratings" class="history-list"></div>
+        </section>
+
+        <section class="view-panel" data-panel="admin-grades">
+          <div class="section-intro"><p class="eyebrow" data-i18n="adminOnly">Administrator view</p><h2 data-i18n="studentGradesTitle">Student grades</h2><p data-i18n="studentGradesIntro">Current-term subjects, assigned teachers, and grades for every registered student.</p></div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr>
+                <th scope="col" data-i18n="student">Student</th>
+                <th scope="col" data-i18n="subject">Subject</th>
+                <th scope="col" data-i18n="teacher">Teacher</th>
+                <th scope="col" data-i18n="grade">Grade</th>
+              </tr></thead>
+              <tbody id="admin-grades"></tbody>
+            </table>
+          </div>
+          <p class="sample-note" data-i18n="missingGradeNote">Students without a generated grade are listed as “Not generated”. Grades are randomized sample data for this local demo.</p>
         </section>
       </main>
       <footer class="portal-footer">© <span data-i18n="universityName">Khazar University</span> · <span data-i18n="studentPortal">Student portal</span></footer>

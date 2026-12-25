@@ -9,15 +9,17 @@
   <link rel="stylesheet" href="/studentsurvey.css">
 </head>
 <body class="register-page">
-  <div class="language-picker">
-    <label for="language-select" data-i18n="language">Language</label>
-    <select id="language-select" aria-label="Language">
-      <option value="en">EN</option>
-      <option value="az">AZ</option>
-    </select>
-  </div>
   <main class="register-shell">
-    <a href="/" class="back-link">← <span data-i18n="backToSignIn">Back to sign in</span></a>
+    <div class="register-header">
+      <a href="/" class="back-link">← <span data-i18n="backToSignIn">Back to sign in</span></a>
+      <div class="language-picker">
+        <label for="language-select-register" data-i18n="language">Language</label>
+        <select id="language-select-register" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="az">AZ</option>
+        </select>
+      </div>
+    </div>
     <section class="register-card">
       <img class="wordmark register-wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
       <div class="section-intro">
