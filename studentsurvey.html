@@ -1,197 +1,171 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Registration and Survey Portal</title>
-  <link rel="stylesheet" href="studentsurvey.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073875">
+  <title>Khazar University Student Portal</title>
+  <link rel="icon" href="/assets/khazar-icon.png">
+  <link rel="stylesheet" href="/studentsurvey.css">
 </head>
 <body>
-  <div class="page-shell">
-    <header class="portal-header">
-      <span class="badge">Portal</span>
-      <h1>Student Registration and Survey Portal</h1>
-      <p>Register your account, attach your CV, and submit course feedback.</p>
-    </header>
+  <div class="language-picker">
+    <label for="language-select" data-i18n="language">Language</label>
+    <select id="language-select" aria-label="Language">
+      <option value="en">EN</option>
+      <option value="az">AZ</option>
+    </select>
+  </div>
 
-    <section class="summary-strip" aria-label="Key metrics">
-      <article class="card metric-card metric-orange">
-        <span class="metric-value">3</span>
-        <p>Form sections</p>
-      </article>
-      <article class="card metric-card metric-teal">
-        <span class="metric-value">5 MB</span>
-        <p>Max CV file size</p>
-      </article>
-      <article class="card metric-card metric-indigo">
-        <span class="metric-value">1–5</span>
-        <p>Rating scale</p>
-      </article>
-    </section>
-
-    <form action="/api/students" method="POST" enctype="multipart/form-data" class="portal-form">
-      <section id="registration" class="card card-orange">
-        <div class="card-head">
-          <h2>Student Registration</h2>
-          <p>Required fields are marked with *.</p>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="name">Name *</label>
-            <input type="text" id="name" name="name" placeholder="First name" required />
-          </div>
-
-          <div class="field">
-            <label for="surname">Surname *</label>
-            <input type="text" id="surname" name="surname" placeholder="Last name" required />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="email">Email *</label>
-            <input type="email" id="email" name="email" placeholder="student@university.edu" required />
-          </div>
-
-          <div class="field">
-            <label for="password">Password *</label>
-            <input type="password" id="password" name="password" minlength="8" placeholder="At least 8 characters" required />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <fieldset class="field reset-fieldset">
-            <legend>Gender *</legend>
-            <div class="inline-list">
-              <label class="choice"><input type="radio" name="gender" value="female" required /> Female</label>
-              <label class="choice"><input type="radio" name="gender" value="male" /> Male</label>
-              <label class="choice"><input type="radio" name="gender" value="other" /> Other</label>
-            </div>
-          </fieldset>
-
-          <div class="field">
-            <label for="country">Country *</label>
-            <select id="country" name="country" required>
-              <option value="" disabled selected>Select country</option>
-              <option value="AZ">Azerbaijan</option>
-              <option value="TR">Turkey</option>
-              <option value="DE">Germany</option>
-              <option value="GB">United Kingdom</option>
-              <option value="US">United States</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-        </div>
-
-        <fieldset class="field reset-fieldset">
-          <legend>Hobbies</legend>
-          <div class="chip-grid">
-            <label class="chip chip-orange"><input type="checkbox" name="hobbies[]" value="coding" /><span>Coding</span></label>
-            <label class="chip chip-teal"><input type="checkbox" name="hobbies[]" value="gaming" /><span>Gaming</span></label>
-            <label class="chip chip-indigo"><input type="checkbox" name="hobbies[]" value="reading" /><span>Reading</span></label>
-            <label class="chip chip-pink"><input type="checkbox" name="hobbies[]" value="design" /><span>Design</span></label>
-            <label class="chip chip-green"><input type="checkbox" name="hobbies[]" value="sports" /><span>Sports</span></label>
-            <label class="chip chip-amber"><input type="checkbox" name="hobbies[]" value="music" /><span>Music</span></label>
-          </div>
-        </fieldset>
-      </section>
-
-      <section id="courses-cv" class="card card-teal">
-        <div class="card-head">
-          <h2>Courses and CV</h2>
-          <p>Select your primary course, electives, and CV document.</p>
-        </div>
-
-        <div class="field">
-          <label for="primary-course">Primary Course *</label>
-          <select id="primary-course" name="primary_course" required>
-            <option value="" disabled selected>Choose a course</option>
-            <option value="web_dev">Web Development</option>
-            <option value="oop">Object-Oriented Programming</option>
-            <option value="databases">Database Systems</option>
-            <option value="networks">Computer Networks</option>
-            <option value="ai">Artificial Intelligence</option>
-          </select>
-        </div>
-
-        <fieldset class="field reset-fieldset">
-          <legend>Electives</legend>
-          <div class="check-stack">
-            <label class="choice"><input type="checkbox" name="electives[]" value="ui_ux" /> Interface Design</label>
-            <label class="choice"><input type="checkbox" name="electives[]" value="cloud" /> Cloud Systems</label>
-            <label class="choice"><input type="checkbox" name="electives[]" value="security" /> Security Basics</label>
-          </div>
-        </fieldset>
-
-        <div class="field">
-          <label for="cv-file">CV Upload (PDF, DOC, DOCX) *</label>
-          <input type="file" id="cv-file" name="cv" accept=".pdf,.doc,.docx" required />
-        </div>
-      </section>
-
-      <section id="survey" class="card card-indigo">
-        <div class="card-head">
-          <h2>Satisfaction Survey</h2>
-          <p>Rate your enrollment experience and leave notes.</p>
-        </div>
-
-        <fieldset class="field reset-fieldset">
-          <legend>Overall Rating *</legend>
-          <div class="scale-row">
-            <label class="scale-card scale-1"><input type="radio" name="satisfaction" value="1" required /><span>1</span></label>
-            <label class="scale-card scale-2"><input type="radio" name="satisfaction" value="2" /><span>2</span></label>
-            <label class="scale-card scale-3"><input type="radio" name="satisfaction" value="3" /><span>3</span></label>
-            <label class="scale-card scale-4"><input type="radio" name="satisfaction" value="4" /><span>4</span></label>
-            <label class="scale-card scale-5"><input type="radio" name="satisfaction" value="5" /><span>5</span></label>
-          </div>
-        </fieldset>
-
-        <div class="field">
-          <label for="support-channel">Support Channel *</label>
-          <select id="support-channel" name="support_channel" required>
-            <option value="" disabled selected>Select channel</option>
-            <option value="email">University Email</option>
-            <option value="portal">Portal Ticket</option>
-            <option value="office">Faculty Desk</option>
-          </select>
-        </div>
-
-        <fieldset class="field reset-fieldset">
-          <legend>Improvements</legend>
-          <div class="check-stack">
-            <label class="choice"><input type="checkbox" name="positives[]" value="clear_steps" /> Clear form steps</label>
-            <label class="choice"><input type="checkbox" name="positives[]" value="course_variety" /> Course list</label>
-            <label class="choice"><input type="checkbox" name="positives[]" value="fast_upload" /> File upload</label>
-          </div>
-        </fieldset>
-
-        <div class="field">
-          <label for="feedback">Feedback</label>
-          <textarea id="feedback" name="feedback" rows="4" placeholder="Write feedback"></textarea>
-        </div>
-      </section>
-
-      <div class="submit-bar">
-        <button type="submit" class="btn-primary">Submit Form</button>
+  <main class="auth-shell" id="auth-screen" hidden>
+    <section class="auth-card">
+      <img class="wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
+      <div class="auth-copy">
+        <p class="eyebrow" data-i18n="studentPortal">Student portal</p>
+        <h1 data-i18n="welcome">Welcome back</h1>
+        <p data-i18n="signInPrompt">Sign in to view your grades and complete course surveys.</p>
       </div>
-    </form>
-  </div>
+      <form id="login-form" class="stack-form">
+        <label for="login-role" data-i18n="accountType">Account type</label>
+        <select id="login-role" name="role">
+          <option value="student" data-i18n="student">Student</option>
+          <option value="admin" data-i18n="administrator">Administrator</option>
+        </select>
+        <label for="login-email" data-i18n="email">Email</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required>
+        <label for="login-password" data-i18n="password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <p class="form-message" id="login-message" role="alert" hidden></p>
+        <button class="button button-primary" type="submit" data-i18n="signIn">Sign in</button>
+      </form>
+      <p class="auth-register"><span data-i18n="noAccount">New to the portal?</span> <a href="/register" data-i18n="register">Create a student account</a></p>
+    </section>
+  </main>
 
-  <div id="submitted" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-    <div class="confirm-card">
-      <div class="confirm-icon">OK</div>
-      <h2 id="confirm-title">Submission Received</h2>
-      <p>Your student registration, CV, and satisfaction survey responses have been saved.</p>
-      <a href="#registration" class="btn-primary confirm-btn">Fill Another Form</a>
-    </div>
-  </div>
+  <div class="portal-layout" id="portal-screen" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Khazar University student portal">
+        <img class="brand-icon" src="/assets/khazar-icon.png" alt="">
+        <img class="brand-wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
+      </a>
+      <p class="nav-heading" data-i18n="workspace">Workspace</p>
+      <nav class="side-nav" aria-label="Portal sections">
+        <button class="nav-link active" type="button" data-view="overview"><span class="nav-symbol">⌂</span><span data-i18n="overview">Overview</span></button>
+        <button class="nav-link" type="button" data-view="grades"><span class="nav-symbol">▤</span><span data-i18n="grades">Current-term grades</span></button>
+        <button class="nav-link" type="button" data-view="survey"><span class="nav-symbol">✦</span><span data-i18n="survey">Course survey</span></button>
+        <button class="nav-link" type="button" data-view="history"><span class="nav-symbol">◷</span><span data-i18n="history">My responses</span></button>
+        <button class="nav-link" type="button" data-view="profile"><span class="nav-symbol">◉</span><span data-i18n="profile">CV & profile</span></button>
+        <button class="nav-link admin-nav" type="button" data-view="admin" hidden><span class="nav-symbol">▥</span><span data-i18n="teacherRatings">Teacher ratings</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <img class="sidebar-mark" src="/assets/khazar-icon.png" alt="">
+        <span data-i18n="universityName">Khazar University</span>
+      </div>
+    </aside>
 
-  <nav class="tab-bar" aria-label="Section navigation">
-    <a href="#registration">Registration</a>
-    <a href="#courses-cv">Courses</a>
-    <a href="#survey">Survey</a>
-  </nav>
-  <script src="studentsurvey.js" defer></script>
+    <section class="portal-main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" data-i18n="studentPortal">Student portal</p>
+          <h1 id="page-title" data-i18n="overview">Overview</h1>
+        </div>
+        <div class="account-menu">
+          <span class="avatar" id="avatar">S</span>
+          <span class="account-name" id="account-name"></span>
+          <button class="button button-quiet" id="logout-button" type="button" data-i18n="signOut">Sign out</button>
+        </div>
+      </header>
+
+      <div id="app-message" class="page-message" role="alert" hidden></div>
+      <main class="content-area">
+        <section class="view-panel active" data-panel="overview">
+          <div class="welcome-banner">
+            <div>
+              <p class="eyebrow light-eyebrow" data-i18n="yourCampus">Your campus, at a glance</p>
+              <h2><span data-i18n="hello">Hello</span>, <span id="welcome-name"></span></h2>
+              <p data-i18n="overviewBlurb">Check your term progress and share feedback with your teachers.</p>
+            </div>
+            <img src="/assets/khazar-icon.png" alt="" class="banner-mark">
+          </div>
+          <div class="overview-grid">
+            <article class="info-card">
+              <span class="card-icon">▤</span>
+              <p class="card-label" data-i18n="term">Current term</p>
+              <h3 id="current-term">—</h3>
+              <button class="text-button" type="button" data-open-view="grades"><span data-i18n="viewGrades">View grades</span> →</button>
+            </article>
+            <article class="info-card">
+              <span class="card-icon">✦</span>
+              <p class="card-label" data-i18n="pendingFeedback">Pending feedback</p>
+              <h3 id="pending-count">—</h3>
+              <button class="text-button" type="button" data-open-view="survey"><span data-i18n="rateTeachers">Rate your teachers</span> →</button>
+            </article>
+            <article class="info-card">
+              <span class="card-icon">◷</span>
+              <p class="card-label" data-i18n="responsesSent">Responses sent</p>
+              <h3 id="response-count">—</h3>
+              <button class="text-button" type="button" data-open-view="history"><span data-i18n="viewHistory">View response history</span> →</button>
+            </article>
+          </div>
+          <section class="section-card">
+            <div class="section-heading">
+              <div><p class="eyebrow" data-i18n="quickLook">Quick look</p><h2 data-i18n="courseProgress">Course progress</h2></div>
+              <button class="text-button" type="button" data-open-view="grades"><span data-i18n="allGrades">All grades</span> →</button>
+            </div>
+            <div id="overview-grades" class="grade-list"></div>
+            <p class="sample-note" data-i18n="sampleGradesNote">Grades shown are randomized sample data for this local demo.</p>
+          </section>
+        </section>
+
+        <section class="view-panel" data-panel="grades">
+          <div class="section-intro"><p class="eyebrow" data-i18n="currentTerm">Current term</p><h2><span data-i18n="gradesTitle">Your grades</span> <span class="term-pill" id="grades-term"></span></h2><p data-i18n="gradesIntro">A snapshot of your course progress this term.</p></div>
+          <div id="full-grades" class="grade-cards"></div>
+          <p class="sample-note" data-i18n="sampleGradesNote">Grades shown are randomized sample data for this local demo.</p>
+        </section>
+
+        <section class="view-panel" data-panel="survey">
+          <div class="section-intro"><p class="eyebrow" data-i18n="yourVoice">Your voice matters</p><h2 data-i18n="surveyTitle">Rate a course and teacher</h2><p data-i18n="surveyIntro">Share one response per subject for the current term. Your name is not shown with results.</p></div>
+          <form id="survey-form" class="section-card stack-form">
+            <label for="survey-subject" data-i18n="subject">Subject</label>
+            <select id="survey-subject" name="subjectId" required></select>
+            <p id="survey-teacher" class="teacher-hint"></p>
+            <fieldset class="rating-fieldset">
+              <legend data-i18n="rating">Your rating</legend>
+              <div class="rating-options">
+                <label><input type="radio" name="rating" value="1" required><span>1</span></label>
+                <label><input type="radio" name="rating" value="2"><span>2</span></label>
+                <label><input type="radio" name="rating" value="3"><span>3</span></label>
+                <label><input type="radio" name="rating" value="4"><span>4</span></label>
+                <label><input type="radio" name="rating" value="5"><span>5</span></label>
+              </div>
+              <div class="rating-caption"><span data-i18n="needsWork">Needs improvement</span><span data-i18n="excellent">Excellent</span></div>
+            </fieldset>
+            <label for="survey-comment" data-i18n="optionalComment">Comment (optional)</label>
+            <textarea id="survey-comment" name="comment" rows="4" maxlength="1000" data-i18n-placeholder="commentPlaceholder" placeholder="Share constructive feedback"></textarea>
+            <p class="form-message" id="survey-message" role="alert" hidden></p>
+            <button class="button button-primary" type="submit" data-i18n="submitRating">Submit rating</button>
+          </form>
+        </section>
+
+        <section class="view-panel" data-panel="history">
+          <div class="section-intro"><p class="eyebrow" data-i18n="yourVoice">Your voice matters</p><h2 data-i18n="historyTitle">Your survey responses</h2><p data-i18n="historyIntro">Review the course feedback you have submitted.</p></div>
+          <div id="survey-history" class="history-list"></div>
+        </section>
+
+        <section class="view-panel" data-panel="profile">
+          <div class="section-intro"><p class="eyebrow" data-i18n="accountDetails">Account details</p><h2 data-i18n="profileTitle">CV & student profile</h2><p data-i18n="profileIntro">Your registration details and CV are kept in this private section.</p></div>
+          <div id="profile-details" class="section-card profile-card"></div>
+        </section>
+
+        <section class="view-panel" data-panel="admin">
+          <div class="section-intro"><p class="eyebrow" data-i18n="adminOnly">Administrator view</p><h2 data-i18n="adminTitle">Teacher ratings</h2><p data-i18n="adminIntro">Aggregated and anonymous feedback for each teacher and subject.</p></div>
+          <div id="admin-ratings" class="history-list"></div>
+        </section>
+      </main>
+      <footer class="portal-footer">© <span data-i18n="universityName">Khazar University</span> · <span data-i18n="studentPortal">Student portal</span></footer>
+    </section>
+  </div>
+  <script src="/portal-common.js" defer></script>
+  <script src="/studentsurvey.js" defer></script>
 </body>
 </html>

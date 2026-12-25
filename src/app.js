@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const session = require('express-session');
 const multer = require('multer');
 
 const MAX_CV_SIZE = 5 * 1024 * 1024;
@@ -15,8 +16,6 @@ const OPTIONS = {
   hobbies: new Set(['coding', 'gaming', 'reading', 'design', 'sports', 'music']),
   primary_course: new Set(['web_dev', 'oop', 'databases', 'networks', 'ai']),
   electives: new Set(['ui_ux', 'cloud', 'security']),
-  support_channel: new Set(['email', 'portal', 'office']),
-  positives: new Set(['clear_steps', 'course_variety', 'fast_upload']),
 };
 
 class ValidationError extends Error {}
@@ -54,7 +53,7 @@ function selectedOptions(body, name, allowed) {
   return [...new Set(values)];
 }
 
-function validateSubmission(body, file) {
+function validateRegistration(body, file) {
   if (!file) throw new ValidationError('A CV file is required.');
 
   const name = requiredText(body, 'name', 100);
@@ -73,16 +72,6 @@ function validateSubmission(body, file) {
     throw new ValidationError('Password must be at least 8 characters and no more than 72 bytes.');
   }
 
-  const satisfactionValue = body.satisfaction;
-  if (typeof satisfactionValue !== 'string' || !/^[1-5]$/.test(satisfactionValue)) {
-    throw new ValidationError('satisfaction must be a rating from 1 to 5.');
-  }
-
-  const feedback = body.feedback === undefined ? '' : body.feedback;
-  if (typeof feedback !== 'string' || feedback.trim().length > 2000) {
-    throw new ValidationError('feedback must be 2000 characters or fewer.');
-  }
-
   return {
     name,
     surname,
@@ -93,16 +82,54 @@ function validateSubmission(body, file) {
     hobbies: selectedOptions(body, 'hobbies', OPTIONS.hobbies),
     primaryCourse: selectedOption(body, 'primary_course', OPTIONS.primary_course),
     electives: selectedOptions(body, 'electives', OPTIONS.electives),
-    satisfaction: Number(satisfactionValue),
-    supportChannel: selectedOption(body, 'support_channel', OPTIONS.support_channel),
-    positives: selectedOptions(body, 'positives', OPTIONS.positives),
-    feedback: feedback.trim(),
   };
 }
 
-function createApp({ pool, uploadDir = 'uploads/cv', rootDir = path.join(__dirname, '..') }) {
+function validateRating(body) {
+  const subjectId = Number(body.subjectId);
+  if (!Number.isSafeInteger(subjectId) || subjectId <= 0) {
+    throw new ValidationError('Choose a valid subject.');
+  }
+  if (!Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5) {
+    throw new ValidationError('Rating must be between 1 and 5.');
+  }
+  const comment = body.comment === undefined ? '' : body.comment;
+  if (typeof comment !== 'string' || comment.trim().length > 1000) {
+    throw new ValidationError('Comments must be 1000 characters or fewer.');
+  }
+  return { subjectId, rating: body.rating, comment: comment.trim() };
+}
+
+function regenerateSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function destroySession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.destroy((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function createApp({
+  pool,
+  uploadDir = 'uploads/cv',
+  rootDir = path.join(__dirname, '..'),
+  sessionStore,
+  sessionSecret,
+} = {}) {
   if (!pool || typeof pool.query !== 'function') {
     throw new TypeError('createApp requires a PostgreSQL pool with a query method.');
+  }
+  if (typeof sessionSecret !== 'string' || sessionSecret.length < 32) {
+    throw new TypeError('A session secret of at least 32 characters is required.');
   }
 
   const resolvedUploadDir = path.resolve(uploadDir);
@@ -118,8 +145,7 @@ function createApp({ pool, uploadDir = 'uploads/cv', rootDir = path.join(__dirna
     storage,
     limits: { fileSize: MAX_CV_SIZE, files: 1, fields: 20, parts: 21, fieldSize: 10_000 },
     fileFilter: (_req, file, callback) => {
-      const extension = path.extname(file.originalname).toLowerCase();
-      if (!ALLOWED_EXTENSIONS.has(extension)) {
+      if (!ALLOWED_EXTENSIONS.has(path.extname(file.originalname).toLowerCase())) {
         callback(new UnsupportedFileTypeError('Only PDF, DOC or DOCX files are allowed.'));
         return;
       }
@@ -129,48 +155,90 @@ function createApp({ pool, uploadDir = 'uploads/cv', rootDir = path.join(__dirna
 
   const app = express();
   app.disable('x-powered-by');
+  app.use(express.json({ limit: '20kb' }));
+  app.use(session({
+    name: 'student-portal.sid',
+    secret: sessionSecret,
+    store: sessionStore,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 8 * 60 * 60 * 1000,
+    },
+  }));
+
+  const requireRole = (role) => (req, res, next) => {
+    if (!req.session.user) return res.status(401).json({ message: 'Please sign in first.' });
+    if (req.session.user.role !== role) {
+      return res.status(403).json({ message: 'You do not have permission to access this page.' });
+    }
+    return next();
+  };
+  const requireStudent = requireRole('student');
+  const requireAdmin = requireRole('admin');
 
   app.get('/', (_req, res) => res.sendFile(path.join(rootDir, 'studentsurvey.html')));
-  app.get('/studentsurvey.css', (_req, res) => res.sendFile(path.join(rootDir, 'studentsurvey.css')));
-  app.get('/studentsurvey.js', (_req, res) => res.sendFile(path.join(rootDir, 'studentsurvey.js')));
+  app.get('/register', (_req, res) => res.sendFile(path.join(rootDir, 'register.html')));
+  for (const asset of [
+    'studentsurvey.css',
+    'studentsurvey.js',
+    'register.js',
+    'portal-common.js',
+  ]) {
+    app.get(`/${asset}`, (_req, res) => res.sendFile(path.join(rootDir, asset)));
+  }
+  app.get('/assets/:asset', (req, res, next) => {
+    if (!['khazar-icon.png', 'khazar-wordmark.jpg'].includes(req.params.asset)) {
+      return res.status(404).end();
+    }
+    return res.sendFile(path.join(rootDir, 'assets', req.params.asset), (error) => {
+      if (error) next(error);
+    });
+  });
 
-  app.post('/api/students', upload.single('cv'), async (req, res, next) => {
+  app.get('/api/session', (req, res) => {
+    res.json({ user: req.session.user || null });
+  });
+
+  app.post('/api/register', upload.single('cv'), async (req, res, next) => {
     let savedFile = req.file?.path;
     try {
-      const submission = validateSubmission(req.body, req.file);
-      const passwordHash = await bcrypt.hash(submission.password, 12);
+      const student = validateRegistration(req.body, req.file);
+      const passwordHash = await bcrypt.hash(student.password, 12);
       const result = await pool.query(
         `INSERT INTO students (
           name, surname, email, password_hash, gender, country, hobbies,
-          primary_course, electives, cv_original_name, cv_filename,
-          satisfaction, support_channel, positives, feedback
-        ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
-        ) RETURNING id`,
+          primary_course, electives, cv_original_name, cv_filename
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        RETURNING id, email, name, surname`,
         [
-          submission.name,
-          submission.surname,
-          submission.email,
+          student.name,
+          student.surname,
+          student.email,
           passwordHash,
-          submission.gender,
-          submission.country,
-          submission.hobbies,
-          submission.primaryCourse,
-          submission.electives,
+          student.gender,
+          student.country,
+          student.hobbies,
+          student.primaryCourse,
+          student.electives,
           path.basename(req.file.originalname),
           path.basename(req.file.path),
-          submission.satisfaction,
-          submission.supportChannel,
-          submission.positives,
-          submission.feedback,
         ],
       );
-
+      const row = result.rows[0];
       savedFile = undefined;
-      res.status(201).json({
-        message: 'Student registration submitted successfully.',
-        id: result.rows[0].id,
-      });
+      await regenerateSession(req);
+      req.session.user = {
+        id: row.id,
+        email: row.email,
+        name: `${row.name} ${row.surname}`,
+        role: 'student',
+      };
+      await saveSession(req);
+      return res.status(201).json({ user: req.session.user });
     } catch (error) {
       if (savedFile) {
         try {
@@ -181,7 +249,186 @@ function createApp({ pool, uploadDir = 'uploads/cv', rootDir = path.join(__dirna
           }
         }
       }
-      next(error);
+      return next(error);
+    }
+  });
+
+  app.post('/api/login', async (req, res, next) => {
+    try {
+      const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      const password = typeof req.body.password === 'string' ? req.body.password : '';
+      const role = req.body.role === 'admin' ? 'admin' : 'student';
+      if (!email || !password) {
+        return res.status(400).json({ message: 'Email and password are required.' });
+      }
+
+      const table = role === 'admin' ? 'admins' : 'students';
+      const result = await pool.query(
+        `SELECT id, email, password_hash, ${role === 'student' ? 'name, surname' : "'' AS name, '' AS surname"}
+         FROM ${table} WHERE email = $1`,
+        [email],
+      );
+      const account = result.rows[0];
+      if (!account || !(await bcrypt.compare(password, account.password_hash))) {
+        return res.status(401).json({ message: 'Email or password is incorrect.' });
+      }
+
+      await regenerateSession(req);
+      req.session.user = {
+        id: account.id,
+        email: account.email,
+        name: role === 'student' ? `${account.name} ${account.surname}` : 'Administrator',
+        role,
+      };
+      await saveSession(req);
+      return res.json({ user: req.session.user });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post('/api/logout', async (req, res, next) => {
+    try {
+      await destroySession(req);
+      res.clearCookie('student-portal.sid', {
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: process.env.NODE_ENV === 'production',
+      });
+      return res.json({ message: 'Signed out.' });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get('/api/profile', requireStudent, async (req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT name, surname, email, gender, country, hobbies, primary_course,
+          electives, cv_original_name, created_at
+         FROM students WHERE id = $1`,
+        [req.session.user.id],
+      );
+      if (!result.rows[0]) return res.status(404).json({ message: 'Profile not found.' });
+      return res.json({ profile: result.rows[0] });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get('/api/profile/cv', requireStudent, async (req, res, next) => {
+    try {
+      const result = await pool.query(
+        'SELECT cv_original_name, cv_filename FROM students WHERE id = $1',
+        [req.session.user.id],
+      );
+      if (!result.rows[0]) return res.status(404).json({ message: 'Profile not found.' });
+      const filePath = path.join(resolvedUploadDir, path.basename(result.rows[0].cv_filename));
+      return res.download(filePath, path.basename(result.rows[0].cv_original_name), (error) => {
+        if (error && !res.headersSent) next(error);
+      });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get('/api/dashboard', requireStudent, async (req, res, next) => {
+    try {
+      const termResult = await pool.query(
+        'SELECT id, name FROM terms WHERE is_current = TRUE',
+      );
+      const term = termResult.rows[0];
+      if (!term) return res.status(503).json({ message: 'No current term is configured.' });
+
+      await pool.query(
+        `INSERT INTO grades (student_id, subject_id, term_id, grade, is_sample)
+         SELECT $1, subject.id, $2, floor(random() * 41 + 60)::smallint, TRUE
+         FROM subjects AS subject
+         ON CONFLICT (student_id, subject_id, term_id) DO NOTHING`,
+        [req.session.user.id, term.id],
+      );
+      const result = await pool.query(
+        `SELECT subject.id AS subject_id, subject.code AS subject_code, subject.name AS subject_name,
+          teacher.name AS teacher_name, grades.grade, grades.is_sample,
+          (ratings.id IS NOT NULL) AS rated
+         FROM grades
+         JOIN subjects AS subject ON subject.id = grades.subject_id
+         JOIN teachers AS teacher ON teacher.id = subject.teacher_id
+         LEFT JOIN subject_ratings AS ratings
+           ON ratings.student_id = grades.student_id
+          AND ratings.subject_id = grades.subject_id
+          AND ratings.term_id = grades.term_id
+         WHERE grades.student_id = $1 AND grades.term_id = $2
+         ORDER BY subject.name`,
+        [req.session.user.id, term.id],
+      );
+      return res.json({ term: term.name, grades: result.rows });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get('/api/surveys', requireStudent, async (req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT rating.id, term.name AS term, subject.name AS subject_name,
+          teacher.name AS teacher_name, rating.rating, rating.comment, rating.created_at
+         FROM subject_ratings AS rating
+         JOIN terms AS term ON term.id = rating.term_id
+         JOIN subjects AS subject ON subject.id = rating.subject_id
+         JOIN teachers AS teacher ON teacher.id = subject.teacher_id
+         WHERE rating.student_id = $1
+         ORDER BY rating.created_at DESC`,
+        [req.session.user.id],
+      );
+      return res.json({ surveys: result.rows });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post('/api/surveys', requireStudent, async (req, res, next) => {
+    try {
+      const { subjectId, rating, comment } = validateRating(req.body);
+      const result = await pool.query(
+        `INSERT INTO subject_ratings (student_id, subject_id, term_id, rating, comment)
+         SELECT $1, subject.id, term.id, $3, $4
+         FROM subjects AS subject CROSS JOIN terms AS term
+         WHERE subject.id = $2 AND term.is_current = TRUE
+         RETURNING id`,
+        [req.session.user.id, subjectId, rating, comment],
+      );
+      if (!result.rows[0]) {
+        return res.status(400).json({ message: 'Subject or current term was not found.' });
+      }
+      return res.status(201).json({ message: 'Your rating has been recorded.' });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get('/api/admin/ratings', requireAdmin, async (_req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT term.name AS term, subject.code AS subject_code, subject.name AS subject_name,
+          teacher.name AS teacher_name, COUNT(rating.id)::integer AS response_count,
+          ROUND(AVG(rating.rating)::numeric, 2) AS average_rating,
+          COALESCE(
+            json_agg(json_build_object('rating', rating.rating, 'comment', rating.comment)
+              ORDER BY rating.created_at DESC) FILTER (WHERE rating.id IS NOT NULL),
+            '[]'::json
+          ) AS responses
+         FROM subjects AS subject
+         JOIN teachers AS teacher ON teacher.id = subject.teacher_id
+         CROSS JOIN terms AS term
+         LEFT JOIN subject_ratings AS rating
+           ON rating.subject_id = subject.id AND rating.term_id = term.id
+         GROUP BY term.id, subject.id, subject.code, teacher.id
+         ORDER BY term.name DESC, subject.name`,
+      );
+      return res.json({ ratings: result.rows });
+    } catch (error) {
+      return next(error);
     }
   });
 
@@ -197,14 +444,31 @@ function createApp({ pool, uploadDir = 'uploads/cv', rootDir = path.join(__dirna
       return res.status(400).json({ message: 'The uploaded form is invalid.' });
     }
     if (error.code === '23505') {
-      return res.status(409).json({ message: 'An account with this email already exists.' });
+      return res.status(409).json({ message: 'This account or subject rating already exists.' });
     }
 
-    console.error('Student submission failed:', error);
-    return res.status(500).json({ message: 'The submission could not be saved.' });
+    console.error('Portal request failed:', error);
+    return res.status(500).json({ message: 'The request could not be completed.' });
   });
 
   return app;
 }
 
-module.exports = { createApp };
+async function bootstrapAdmin(pool, email, password) {
+  if (!email && !password) return false;
+  if (!email || !password) {
+    throw new Error('Set both ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap the admin account.');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12) {
+    throw new Error('ADMIN_EMAIL must be valid and ADMIN_PASSWORD must be at least 12 characters.');
+  }
+  const passwordHash = await bcrypt.hash(password, 12);
+  await pool.query(
+    `INSERT INTO admins (email, password_hash) VALUES ($1, $2)
+     ON CONFLICT (email) DO NOTHING`,
+    [email.toLowerCase(), passwordHash],
+  );
+  return true;
+}
+
+module.exports = { bootstrapAdmin, createApp };

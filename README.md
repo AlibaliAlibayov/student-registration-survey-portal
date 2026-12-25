@@ -1,6 +1,8 @@
-# Student Registration and Survey Portal
+# Khazar University Student Portal
 
-A small local Node.js/Express and PostgreSQL backend for the registration and survey form. It saves form submissions, hashes passwords with bcrypt, and stores uploaded CVs on the local disk.
+A locally runnable student portal built with Node.js, Express, and PostgreSQL. Students can register and sign in, view their profile and private CV, see current-term sample grades, rate each subject's assigned teacher once per term, and review their own survey history. Admins can view anonymous teacher ratings.
+
+The portal has English and Azerbaijani interface language selection and uses the supplied Khazar University icon and wordmark.
 
 ## Requirements
 
@@ -8,9 +10,9 @@ A small local Node.js/Express and PostgreSQL backend for the registration and su
 - Node.js 20 or newer and npm
 - PostgreSQL
 
-## Run locally
+## Local setup
 
-1. Install Node.js 20+ and PostgreSQL if needed. On Ubuntu, install PostgreSQL with:
+1. Install PostgreSQL if needed:
 
    ```bash
    sudo apt update
@@ -28,20 +30,25 @@ A small local Node.js/Express and PostgreSQL backend for the registration and su
    In the PostgreSQL prompt:
 
    ```sql
-   CREATE ROLE student_portal LOGIN PASSWORD 'change_me';
+   CREATE ROLE student_portal LOGIN PASSWORD 'choose_a_local_database_password';
    CREATE DATABASE student_portal OWNER student_portal;
    \q
    ```
 
-3. From the repository directory, configure the connection and create the table:
+3. Configure the app and apply its idempotent schema/seed script:
 
    ```bash
    cp .env.example .env
-   # Edit .env if your PostgreSQL username, password, or database differs.
+   # Edit DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD.
+   # Generate a session secret with: openssl rand -base64 48
    npm install
    set -a && . ./.env && set +a
    psql "$DATABASE_URL" -f db/schema.sql
    ```
+
+   The administrator account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the app starts. Both must be configured together; the password must be at least 12 characters. Its bcrypt hash is stored in the database. Changing the environment password does not overwrite an existing admin account password.
+
+   The schema seeds demo subjects and teacher assignments for the current demo term, **Fall 2026**. Students receive clearly marked randomized sample grades from 60 to 100 when they first view the dashboard. Edit `db/schema.sql` if you want different local demo names, courses, or term.
 
 4. Start the server and open <http://localhost:3000>:
 
@@ -49,8 +56,12 @@ A small local Node.js/Express and PostgreSQL backend for the registration and su
    npm start
    ```
 
-   For development with automatic server restarts, use `npm run dev`. Run the focused API tests with `npm test`.
+   Use `npm run dev` for automatic restarts and `npm test` for the API/session tests.
 
-The API accepts the portal form as `multipart/form-data` at `POST /api/students`. Required fields and selection values are validated server-side; CVs must be PDF, DOC, or DOCX and no larger than 5 MB. Passwords are stored as bcrypt hashes, not plaintext. Locally uploaded CVs go into `uploads/cv` by default; `.env` and uploaded files are excluded from Git.
+## Portal behavior
 
-This local-disk upload setup is for development only. Hosting on Vercel, Render, or another platform requires durable object storage for CV files; local instance storage may be temporary or unavailable across restarts.
+- Student registration is separate from the sign-in page. Passwords are hashed with bcrypt; authenticated sessions use HTTP-only, same-site cookies persisted in PostgreSQL.
+- Surveys require a student session and allow one rating per subject and term. Students only see their own response history; teacher aggregates and comments are restricted to the configured admin account.
+- CV uploads accept PDF, DOC, and DOCX files up to 5 MB. Files are excluded from Git and served only through the authenticated student's profile.
+- The sample grades and seeded teacher/student names are for local demonstration, not official university records.
+- Local uploads are stored in `uploads/cv`. For hosting on Vercel, Render, or another platform, replace local-disk CV storage with durable private object storage; instance filesystems may be temporary or unavailable after restarts. Use a managed PostgreSQL service and unique production values for all secrets.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073875">
+  <title>Student registration · Khazar University</title>
+  <link rel="icon" href="/assets/khazar-icon.png">
+  <link rel="stylesheet" href="/studentsurvey.css">
+</head>
+<body class="register-page">
+  <div class="language-picker">
+    <label for="language-select" data-i18n="language">Language</label>
+    <select id="language-select" aria-label="Language">
+      <option value="en">EN</option>
+      <option value="az">AZ</option>
+    </select>
+  </div>
+  <main class="register-shell">
+    <a href="/" class="back-link">← <span data-i18n="backToSignIn">Back to sign in</span></a>
+    <section class="register-card">
+      <img class="wordmark register-wordmark" src="/assets/khazar-wordmark.jpg" alt="Khazar University">
+      <div class="section-intro">
+        <p class="eyebrow" data-i18n="newStudent">New student</p>
+        <h1 data-i18n="createAccount">Create your account</h1>
+        <p data-i18n="registrationIntro">Register to access your current-term grades and course surveys.</p>
+      </div>
+      <form id="register-form" class="registration-form" enctype="multipart/form-data">
+        <div class="form-grid">
+          <div><label for="reg-name" data-i18n="firstName">First name</label><input id="reg-name" name="name" maxlength="100" autocomplete="given-name" required></div>
+          <div><label for="reg-surname" data-i18n="surname">Surname</label><input id="reg-surname" name="surname" maxlength="100" autocomplete="family-name" required></div>
+          <div class="span-2"><label for="reg-email" data-i18n="email">Email</label><input id="reg-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+          <div class="span-2"><label for="reg-password" data-i18n="password">Password</label><input id="reg-password" name="password" type="password" minlength="8" autocomplete="new-password" required><small data-i18n="passwordHint">Use at least 8 characters.</small></div>
+          <div><label for="reg-gender" data-i18n="gender">Gender</label><select id="reg-gender" name="gender" required><option value="" data-i18n="choose">Choose…</option><option value="female" data-i18n="female">Female</option><option value="male" data-i18n="male">Male</option><option value="other" data-i18n="other">Other</option></select></div>
+          <div><label for="reg-country" data-i18n="country">Country</label><select id="reg-country" name="country" required><option value="" data-i18n="choose">Choose…</option><option value="AZ" data-i18n="azerbaijan">Azerbaijan</option><option value="TR" data-i18n="turkey">Turkey</option><option value="DE" data-i18n="germany">Germany</option><option value="GB" data-i18n="uk">United Kingdom</option><option value="US" data-i18n="usa">United States</option><option value="other" data-i18n="other">Other</option></select></div>
+          <div class="span-2"><label for="reg-course" data-i18n="primaryCourse">Primary course</label><select id="reg-course" name="primary_course" required><option value="" data-i18n="choose">Choose…</option><option value="web_dev" data-i18n="webDevelopment">Web Development</option><option value="oop" data-i18n="oop">Object-Oriented Programming</option><option value="databases" data-i18n="databases">Database Systems</option><option value="networks" data-i18n="networks">Computer Networks</option><option value="ai" data-i18n="ai">Artificial Intelligence</option></select></div>
+          <fieldset class="span-2 choice-fieldset"><legend data-i18n="hobbies">Hobbies</legend><div class="choice-grid">
+            <label><input type="checkbox" name="hobbies[]" value="coding"><span data-i18n="coding">Coding</span></label>
+            <label><input type="checkbox" name="hobbies[]" value="gaming"><span data-i18n="gaming">Gaming</span></label>
+            <label><input type="checkbox" name="hobbies[]" value="reading"><span data-i18n="reading">Reading</span></label>
+            <label><input type="checkbox" name="hobbies[]" value="design"><span data-i18n="design">Design</span></label>
+            <label><input type="checkbox" name="hobbies[]" value="sports"><span data-i18n="sports">Sports</span></label>
+            <label><input type="checkbox" name="hobbies[]" value="music"><span data-i18n="music">Music</span></label>
+          </div></fieldset>
+          <fieldset class="span-2 choice-fieldset"><legend data-i18n="electives">Electives</legend><div class="choice-grid">
+            <label><input type="checkbox" name="electives[]" value="ui_ux"><span data-i18n="interfaceDesign">Interface Design</span></label>
+            <label><input type="checkbox" name="electives[]" value="cloud"><span data-i18n="cloudSystems">Cloud Systems</span></label>
+            <label><input type="checkbox" name="electives[]" value="security"><span data-i18n="securityBasics">Security Basics</span></label>
+          </div></fieldset>
+          <div class="span-2"><label for="reg-cv" data-i18n="cvFile">CV document (PDF, DOC, DOCX · max 5 MB)</label><input id="reg-cv" name="cv" type="file" accept=".pdf,.doc,.docx" required><small data-i18n="cvPrivacy">Your CV is private and can only be viewed by you.</small></div>
+        </div>
+        <p class="form-message" id="register-message" role="alert" hidden></p>
+        <button class="button button-primary" type="submit" data-i18n="createAccount">Create your account</button>
+      </form>
+    </section>
+    <footer class="portal-footer">© Khazar University</footer>
+  </main>
+  <script src="/portal-common.js" defer></script>
+  <script src="/register.js" defer></script>
+</body>
+</html>
