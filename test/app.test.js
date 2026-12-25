@@ -319,11 +319,13 @@ test('unauthenticated visitors cannot see profile data or fetch the CV', async (
 });
 
 test('serves the separated registration page and Khazar brand assets', async () => {
-  const [home, registration, icon, wordmark] = await Promise.all([
+  const [home, registration, icon, wordmark, campus, stylesheet] = await Promise.all([
     fetch(baseUrl),
     fetch(`${baseUrl}/register`),
     fetch(`${baseUrl}/assets/khazar-icon.png`),
     fetch(`${baseUrl}/assets/khazar-wordmark.jpg`),
+    fetch(`${baseUrl}/assets/khazar-campus.jpeg`),
+    fetch(`${baseUrl}/studentsurvey.css`),
   ]);
   assert.equal(home.status, 200);
   const homeHtml = await home.text();
@@ -335,6 +337,11 @@ test('serves the separated registration page and Khazar brand assets', async () 
   assert.match(await registration.text(), /id="register-form"/);
   assert.equal(icon.headers.get('content-type'), 'image/png');
   assert.equal(wordmark.headers.get('content-type'), 'image/jpeg');
+  assert.equal(campus.headers.get('content-type'), 'image/jpeg');
+  const css = await stylesheet.text();
+  assert.match(css, /body::before/);
+  assert.match(css, /filter:\s*blur\(7px\)/);
+  assert.match(css, /khazar-campus\.jpeg/);
 });
 
 test('logout invalidates the student session', async () => {

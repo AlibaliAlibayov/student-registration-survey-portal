@@ -2,7 +2,7 @@
 
 A locally runnable student portal built with Node.js, Express, and PostgreSQL. Students can register and sign in, view their profile and private CV, see current-term sample grades, rate each subject's assigned teacher once per term, and review their own survey history. Admins can view anonymous teacher ratings.
 
-The portal has English and Azerbaijani interface language selection and uses the supplied Khazar University branding. The full wordmark appears on sign-in and registration pages; the compact emblem is used in the signed-in navigation.
+The portal has English and Azerbaijani interface language selection and uses the supplied Khazar University branding. A blurred campus photo sits behind a light blue-white overlay so foreground cards and text remain readable. The full wordmark appears on sign-in and registration pages; the compact emblem is used in the signed-in navigation.
 
 ## Requirements
 
