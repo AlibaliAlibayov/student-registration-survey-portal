@@ -6,24 +6,155 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
-const { createApp } = require('../src/app');
+const { bootstrapAdmin, createApp } = require('../src/app');
 
 let server;
 let uploadDir;
 let baseUrl;
-let queries;
+let studentHash;
+let adminHash;
+let ratingSubmitted;
+let createdCvName;
+let adminInsert;
+let queryLog;
+
+function createPool() {
+  return {
+    async query(sql, values = []) {
+      queryLog.push({ sql, values });
+      if (sql.includes('FROM admins WHERE email')) {
+        if (values[0] === 'admin@example.edu') {
+          return { rows: [{ id: '9', email: values[0], password_hash: adminHash }] };
+        }
+        return { rows: [] };
+      }
+      if (sql.includes('FROM students WHERE email')) {
+        if (values[0] === 'ada@example.edu') {
+          return {
+            rows: [{
+              id: '42',
+              email: values[0],
+              password_hash: studentHash,
+              name: 'Ada',
+              surname: 'Lovelace',
+            }],
+          };
+        }
+        return { rows: [] };
+      }
+      if (sql.includes('INSERT INTO admins')) {
+        adminInsert = values;
+        return { rows: [] };
+      }
+      if (sql.includes('INSERT INTO students')) {
+        createdCvName = values[10];
+        return { rows: [{ id: '43', name: values[0], surname: values[1], email: values[2] }] };
+      }
+      if (sql.includes('FROM terms WHERE is_current')) {
+        return { rows: [{ id: 1, name: 'Fall 2026' }] };
+      }
+      if (sql.includes('INSERT INTO grades')) return { rows: [], rowCount: 6 };
+      if (sql.includes('FROM grades')) {
+        return {
+          rows: [{
+            subject_id: 3,
+            subject_code: 'databases',
+            subject_name: 'Database Systems',
+            teacher_name: 'Aysel Karimova',
+            grade: 82,
+            is_sample: true,
+            rated: ratingSubmitted,
+          }],
+        };
+      }
+      if (sql.includes('FROM subject_ratings AS rating') && sql.includes('WHERE rating.student_id')) {
+        return {
+          rows: ratingSubmitted
+            ? [{
+              id: 5,
+              term: 'Fall 2026',
+              subject_code: 'databases',
+              subject_name: 'Database Systems',
+              teacher_name: 'Aysel Karimova',
+              rating: 5,
+              comment: 'Helpful course',
+              created_at: new Date().toISOString(),
+            }]
+            : [],
+        };
+      }
+      if (sql.includes('INSERT INTO subject_ratings')) {
+        if (ratingSubmitted) {
+          const error = new Error('duplicate rating');
+          error.code = '23505';
+          throw error;
+        }
+        ratingSubmitted = true;
+        return { rows: [{ id: 5 }] };
+      }
+      if (sql.includes('FROM admins')) return { rows: [] };
+      if (sql.includes('cv_original_name, cv_filename')) {
+        return { rows: [{ cv_original_name: 'resume.pdf', cv_filename: createdCvName || 'private-cv.pdf' }] };
+      }
+      if (sql.includes('FROM students WHERE id')) {
+        return {
+          rows: [{
+            name: 'Ada',
+            surname: 'Lovelace',
+            email: 'ada@example.edu',
+            gender: 'female',
+            country: 'GB',
+            hobbies: ['coding'],
+            primary_course: 'databases',
+            electives: ['cloud'],
+            cv_original_name: 'resume.pdf',
+            created_at: new Date().toISOString(),
+          }],
+        };
+      }
+      if (sql.includes('FROM subjects AS subject')) {
+        return {
+          rows: [{
+            term: 'Fall 2026',
+            subject_code: 'databases',
+            subject_name: 'Database Systems',
+            teacher_name: 'Aysel Karimova',
+            response_count: 1,
+            average_rating: '5.00',
+            responses: [{ rating: 5, comment: 'Helpful course' }],
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+  };
+}
+
+async function login(email, password, role = 'student') {
+  const response = await fetch(`${baseUrl}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, role }),
+  });
+  return {
+    response,
+    cookie: response.headers.get('set-cookie')?.split(';')[0],
+    body: await response.json(),
+  };
+}
 
 before(async () => {
   uploadDir = await fs.mkdtemp(path.join(os.tmpdir(), 'student-portal-test-'));
-  queries = [];
+  studentHash = await bcrypt.hash('correct horse battery staple', 4);
+  adminHash = await bcrypt.hash('local-admin-password', 4);
+  ratingSubmitted = false;
+  createdCvName = null;
+  adminInsert = null;
+  queryLog = [];
   const app = createApp({
-    pool: {
-      async query(sql, values) {
-        queries.push({ sql, values });
-        return { rows: [{ id: '42' }] };
-      },
-    },
+    pool: createPool(),
     uploadDir,
+    sessionSecret: 'test-session-secret-with-at-least-thirty-two-characters',
   });
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
@@ -37,84 +168,135 @@ after(async () => {
   await fs.rm(uploadDir, { recursive: true, force: true });
 });
 
-function makeForm(overrides = {}) {
-  const { cv, cvName, ...fieldOverrides } = overrides;
-  const fields = {
+function makeRegistrationForm(overrides = {}) {
+  const form = new FormData();
+  const values = {
     name: 'Ada',
     surname: 'Lovelace',
-    email: 'ada@example.edu',
+    email: 'ada.new@example.edu',
     password: 'correct horse battery staple',
     gender: 'female',
     country: 'GB',
     'hobbies[]': ['coding', 'reading'],
     primary_course: 'databases',
     'electives[]': ['cloud'],
-    satisfaction: '5',
-    support_channel: 'email',
-    'positives[]': ['clear_steps'],
-    feedback: 'Great portal',
-    ...fieldOverrides,
+    ...overrides,
   };
-  const form = new FormData();
-  for (const [name, value] of Object.entries(fields)) {
-    for (const item of Array.isArray(value) ? value : [value]) {
-      form.append(name, item);
-    }
+  for (const [name, value] of Object.entries(values)) {
+    for (const item of Array.isArray(value) ? value : [value]) form.append(name, item);
   }
-  if (cv !== false) {
-    const file = cv || new Blob(['sample CV'], { type: 'application/pdf' });
-    form.append('cv', file, cvName || 'resume.PDF');
-  }
+  form.append('cv', new Blob(['private CV file'], { type: 'application/pdf' }), 'resume.pdf');
   return form;
 }
 
-test('accepts the portal form, stores a password hash, and saves the CV', async () => {
-  const response = await fetch(`${baseUrl}/api/students`, {
-    method: 'POST',
-    body: makeForm(),
-  });
-  const body = await response.json();
+test('students authenticate and get protected sample grades and response history', async () => {
+  const loginResult = await login('ada@example.edu', 'correct horse battery staple');
+  assert.equal(loginResult.response.status, 200);
+  assert.equal(loginResult.body.user.role, 'student');
 
+  const dashboardResponse = await fetch(`${baseUrl}/api/dashboard`, {
+    headers: { Cookie: loginResult.cookie },
+  });
+  const dashboard = await dashboardResponse.json();
+  assert.equal(dashboardResponse.status, 200);
+  assert.equal(dashboard.term, 'Fall 2026');
+  assert.equal(dashboard.grades[0].is_sample, true);
+  assert.ok(queryLog.some(({ sql }) => sql.includes('floor(random() * 41 + 60)')));
+
+  const historyResponse = await fetch(`${baseUrl}/api/surveys`, {
+    headers: { Cookie: loginResult.cookie },
+  });
+  assert.deepEqual((await historyResponse.json()).surveys, []);
+});
+
+test('student registration hashes the password and creates a private uploaded CV', async () => {
+  const response = await fetch(`${baseUrl}/api/register`, {
+    method: 'POST',
+    body: makeRegistrationForm(),
+  });
+  const result = await response.json();
   assert.equal(response.status, 201);
-  assert.equal(body.id, '42');
-  assert.equal(queries.length, 1);
-  assert.equal(queries[0].values[2], 'ada@example.edu');
-  assert.notEqual(queries[0].values[3], 'correct horse battery staple');
-  assert.equal(await bcrypt.compare('correct horse battery staple', queries[0].values[3]), true);
-  assert.deepEqual(queries[0].values[6], ['coding', 'reading']);
-  assert.deepEqual(queries[0].values[8], ['cloud']);
-  assert.equal(queries[0].values[11], 5);
-  assert.deepEqual(await fs.readdir(uploadDir).then((files) => files.length), 1);
+  assert.equal(result.user.role, 'student');
+  const cookie = response.headers.get('set-cookie')?.split(';')[0];
+  assert.notEqual(queryLog.at(-1).values[3], 'correct horse battery staple');
+  assert.equal(await fs.readFile(path.join(uploadDir, createdCvName), 'utf8'), 'private CV file');
+  const cvResponse = await fetch(`${baseUrl}/api/profile/cv`, { headers: { Cookie: cookie } });
+  assert.equal(cvResponse.status, 200);
+  assert.equal(await cvResponse.text(), 'private CV file');
 });
 
-test('rejects invalid form options and removes the uploaded CV', async () => {
-  const response = await fetch(`${baseUrl}/api/students`, {
+test('student can submit one rating per subject and term, but cannot access admin results', async () => {
+  const loginResult = await login('ada@example.edu', 'correct horse battery staple');
+  const submitRating = () => fetch(`${baseUrl}/api/surveys`, {
     method: 'POST',
-    body: makeForm({ country: 'XX' }),
+    headers: { Cookie: loginResult.cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subjectId: 3, rating: 5, comment: 'Helpful course' }),
   });
-  const body = await response.json();
+  assert.equal((await submitRating()).status, 201);
+  assert.equal((await submitRating()).status, 409);
 
-  assert.equal(response.status, 400);
-  assert.match(body.message, /country/);
-  assert.equal(queries.length, 1);
-  assert.deepEqual(await fs.readdir(uploadDir).then((files) => files.length), 1);
+  const forbidden = await fetch(`${baseUrl}/api/admin/ratings`, {
+    headers: { Cookie: loginResult.cookie },
+  });
+  assert.equal(forbidden.status, 403);
 });
 
-test('rejects unsupported and oversized CV uploads', async () => {
-  const unsupported = await fetch(`${baseUrl}/api/students`, {
-    method: 'POST',
-    body: makeForm({ cvName: 'resume.exe' }),
+test('admin login unlocks anonymous teacher rating results only', async () => {
+  const loginResult = await login('admin@example.edu', 'local-admin-password', 'admin');
+  assert.equal(loginResult.response.status, 200);
+  assert.equal(loginResult.body.user.role, 'admin');
+  const response = await fetch(`${baseUrl}/api/admin/ratings`, {
+    headers: { Cookie: loginResult.cookie },
   });
-  assert.equal(unsupported.status, 400);
-  assert.match((await unsupported.json()).message, /PDF, DOC or DOCX/);
+  const { ratings } = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(ratings[0].average_rating, '5.00');
+  assert.equal(ratings[0].responses[0].comment, 'Helpful course');
+  assert.equal(queryLog.at(-1).sql.includes('student_id'), false);
+});
 
-  const oversizedFile = new Blob([Buffer.alloc(5 * 1024 * 1024 + 1)], { type: 'application/pdf' });
-  const oversized = await fetch(`${baseUrl}/api/students`, {
+test('unauthenticated visitors cannot see profile data or fetch the CV', async () => {
+  assert.equal((await fetch(`${baseUrl}/api/profile`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/profile/cv`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/dashboard`)).status, 401);
+});
+
+test('serves the separated registration page and Khazar brand assets', async () => {
+  const [home, registration, icon, wordmark] = await Promise.all([
+    fetch(baseUrl),
+    fetch(`${baseUrl}/register`),
+    fetch(`${baseUrl}/assets/khazar-icon.png`),
+    fetch(`${baseUrl}/assets/khazar-wordmark.jpg`),
+  ]);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /id="auth-screen"/);
+  assert.equal(registration.status, 200);
+  assert.match(await registration.text(), /id="register-form"/);
+  assert.equal(icon.headers.get('content-type'), 'image/png');
+  assert.equal(wordmark.headers.get('content-type'), 'image/jpeg');
+});
+
+test('logout invalidates the student session', async () => {
+  const loginResult = await login('ada@example.edu', 'correct horse battery staple');
+  const logout = await fetch(`${baseUrl}/api/logout`, {
     method: 'POST',
-    body: makeForm({ cv: oversizedFile }),
+    headers: { Cookie: loginResult.cookie, 'Content-Type': 'application/json' },
+    body: '{}',
   });
-  assert.equal(oversized.status, 400);
-  assert.match((await oversized.json()).message, /5 MB/);
-  assert.equal(queries.length, 1);
-  assert.deepEqual(await fs.readdir(uploadDir).then((files) => files.length), 1);
+  assert.equal(logout.status, 200);
+  const dashboard = await fetch(`${baseUrl}/api/dashboard`, {
+    headers: { Cookie: loginResult.cookie },
+  });
+  assert.equal(dashboard.status, 401);
+});
+
+test('admin bootstrap requires configured credentials and stores only a password hash', async () => {
+  await assert.rejects(
+    () => bootstrapAdmin(createPool(), 'admin@example.edu', 'short'),
+    /at least 12 characters/,
+  );
+  await bootstrapAdmin(createPool(), 'ADMIN@example.edu', 'a-long-local-admin-password');
+  assert.equal(adminInsert[0], 'admin@example.edu');
+  assert.equal(adminInsert[1].startsWith('$2'), true);
+  assert.notEqual(adminInsert[1], 'a-long-local-admin-password');
 });
